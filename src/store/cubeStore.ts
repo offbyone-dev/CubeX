@@ -1,6 +1,11 @@
 import { create } from "zustand";
 import { getCubeState } from "../engine/cubeStates";
 
+import {
+  applyCubeMove,
+  type MoveDirection,
+} from "../engine/cubeMoves";
+
 export type Face = "U" | "R" | "F" | "D" | "L" | "B";
 
 export type StickerColor =
@@ -14,7 +19,20 @@ export type StickerColor =
 
 export type CubeStickers = Record<Face, StickerColor[]>;
 
-export const FACE_COLORS: Record<Face, Exclude<StickerColor, null>> = {
+export type CubePreset = "scrambled" | "solved";
+
+export type QueuedMove = {
+  id: number;
+  face: Face;
+  direction: MoveDirection;
+};
+
+type Vector = [number, number, number];
+
+export const FACE_COLORS: Record<
+  Face,
+  Exclude<StickerColor, null>
+> = {
   U: "white",
   R: "red",
   F: "green",
@@ -23,7 +41,10 @@ export const FACE_COLORS: Record<Face, Exclude<StickerColor, null>> = {
   B: "blue",
 };
 
-export const COLOR_HEX: Record<Exclude<StickerColor, null>, string> = {
+export const COLOR_HEX: Record<
+  Exclude<StickerColor, null>,
+  string
+> = {
   white: "#F5F5F5",
   yellow: "#FFD500",
   red: "#E53945",
@@ -32,7 +53,6 @@ export const COLOR_HEX: Record<Exclude<StickerColor, null>, string> = {
   green: "#19B87B",
 };
 
-type Vector = [number, number, number];
 
 const FACE_NORMALS: Record<Face, Vector> = {
   U: [0, 1, 0],
@@ -48,19 +68,49 @@ function vectorKey(vector: Vector): string {
 }
 
 function dot(a: Vector, b: Vector): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return (
+    a[0] * b[0] +
+    a[1] * b[1] +
+    a[2] * b[2]
+  );
 }
 
 const FACE_BASIS: Record<
   Face,
-  { right: Vector; up: Vector }
+  {
+    right: Vector;
+    up: Vector;
+  }
 > = {
-  U: { right: [1, 0, 0], up: [0, 0, -1] },
-  R: { right: [0, 0, -1], up: [0, 1, 0] },
-  F: { right: [1, 0, 0], up: [0, 1, 0] },
-  D: { right: [1, 0, 0], up: [0, 0, 1] },
-  L: { right: [0, 0, 1], up: [0, 1, 0] },
-  B: { right: [-1, 0, 0], up: [0, 1, 0] },
+  U: {
+    right: [1, 0, 0],
+    up: [0, 0, -1],
+  },
+
+  R: {
+    right: [0, 0, -1],
+    up: [0, 1, 0],
+  },
+
+  F: {
+    right: [1, 0, 0],
+    up: [0, 1, 0],
+  },
+
+  D: {
+    right: [1, 0, 0],
+    up: [0, 0, 1],
+  },
+
+  L: {
+    right: [0, 0, 1],
+    up: [0, 1, 0],
+  },
+
+  B: {
+    right: [-1, 0, 0],
+    up: [0, 1, 0],
+  },
 };
 
 export function faceIndexFromPosition(
@@ -75,7 +125,10 @@ export function faceIndexFromPosition(
   return row * 3 + column;
 }
 
-export function faceFromNormal(normal: Vector): Face {
+
+export function faceFromNormal(
+  normal: Vector
+): Face {
   const key = vectorKey(normal);
 
   for (const face of Object.keys(FACE_NORMALS) as Face[]) {
@@ -108,18 +161,32 @@ function createSolvedStickers(): CubeStickers {
     B: Array(9).fill("blue"),
   };
 }
+
 function createScrambledStickers(): CubeStickers {
   const stickers = createEmptyStickers();
+
   const cubies = getCubeState("scrambled");
 
-  const originalFaces: Face[] = ["U", "R", "F", "D", "L", "B"];
+  const originalFaces: Face[] = [
+    "U",
+    "R",
+    "F",
+    "D",
+    "L",
+    "B",
+  ];
 
   for (const cubie of cubies) {
-    const home = cubie.id.split(",").map(Number) as Vector;
+    const home = cubie.id
+      .split(",")
+      .map(Number) as Vector;
 
     for (const originalFace of originalFaces) {
-      const originalNormal = FACE_NORMALS[originalFace];
-      if (dot(home, originalNormal) !== 1) continue;
+      const originalNormal =
+        FACE_NORMALS[originalFace];
+      if (dot(home, originalNormal) !== 1) {
+        continue;
+      }
 
       const [nx, ny, nz] = originalNormal;
       const { x, y, z } = cubie.orientation;
@@ -130,72 +197,217 @@ function createScrambledStickers(): CubeStickers {
         x[2] * nx + y[2] * ny + z[2] * nz,
       ];
 
-      const currentFace = faceFromNormal(currentNormal);
+      const currentFace =
+        faceFromNormal(currentNormal);
+
       const index = faceIndexFromPosition(
         currentFace,
         cubie.position
       );
 
-      stickers[currentFace][index] = FACE_COLORS[originalFace];
+      stickers[currentFace][index] =
+        FACE_COLORS[originalFace];
     }
   }
 
   return stickers;
 }
 
-export type CubePreset = "scrambled" | "solved";
 
 type CubeStore = {
   stickers: CubeStickers;
+
   selectedFace: Face;
   selectedColor: Exclude<StickerColor, null>;
+
+  isAnimating: boolean;
+  moveQueue: QueuedMove[];
+
+  activeMove: QueuedMove | null;
+
   setSelectedFace: (face: Face) => void;
-  setSelectedColor: (color: Exclude<StickerColor, null>) => void;
-  paintSticker: (face: Face, index: number) => void;
+
+  setSelectedColor: (
+    color: Exclude<StickerColor, null>
+  ) => void;
+
+  paintSticker: (
+    face: Face,
+    index: number
+  ) => void;
+
   clearFace: (face: Face) => void;
-  resetCube: (preset?: CubePreset) => void;
+
+  resetCube: (
+    preset?: CubePreset
+  ) => void;
+  rotateFace: (
+    face: Face,
+    direction?: MoveDirection
+  ) => void;
+  setIsAnimating: (value: boolean) => void;
+
+  queueMove: (
+    face: Face,
+    direction?: MoveDirection
+  ) => void;
+
+  startNextMove: () => void;
+
+  completeMove: () => void;
 };
 
-export const useCubeStore = create<CubeStore>((set) => ({
+let nextMoveId = 0;
+export const useCubeStore = create<CubeStore>((set, get) => ({
+  // Initial cube state
   stickers: createScrambledStickers(),
+
   selectedFace: "U",
+
   selectedColor: "white",
 
-  setSelectedFace: (face) => set({ selectedFace: face }),
+  isAnimating: false,
 
-  setSelectedColor: (color) => set({ selectedColor: color }),
+  moveQueue: [],
 
+  activeMove: null,
+  setSelectedFace: (face) =>
+    set({
+      selectedFace: face,
+    }),
+  setSelectedColor: (color) =>
+    set({
+      selectedColor: color,
+    }),
+
+  setIsAnimating: (value) =>
+    set({
+      isAnimating: value,
+    }),
   paintSticker: (face, index) =>
     set((state) => {
-      if (index < 0 || index > 8 || index === 4) {
+      if (
+        state.isAnimating ||
+        state.activeMove !== null ||
+        state.moveQueue.length > 0 ||
+        index < 0 ||
+        index > 8 ||
+        index === 4
+      ) {
         return state;
       }
 
       return {
         stickers: {
           ...state.stickers,
-          [face]: state.stickers[face].map((color, i) =>
-            i === index ? state.selectedColor : color
+
+          [face]: state.stickers[face].map(
+            (color, i) =>
+              i === index
+                ? state.selectedColor
+                : color
           ),
         },
       };
     }),
 
   clearFace: (face) =>
-    set((state) => ({
-      stickers: {
-        ...state.stickers,
-        [face]: state.stickers[face].map((color, index) =>
-          index === 4 ? color : null
-        ),
-      },
-    })),
+    set((state) => {
+      if (
+        state.isAnimating ||
+        state.activeMove !== null ||
+        state.moveQueue.length > 0
+      ) {
+        return state;
+      }
+
+      return {
+        stickers: {
+          ...state.stickers,
+
+          [face]: state.stickers[face].map(
+            (color, index) =>
+              index === 4 ? color : null
+          ),
+        },
+      };
+    }),
+
 
   resetCube: (preset = "scrambled") =>
-    set({
-      stickers:
-        preset === "solved"
-          ? createSolvedStickers()
-          : createScrambledStickers(),
+    set((state) => {
+      if (
+        state.isAnimating ||
+        state.activeMove !== null ||
+        state.moveQueue.length > 0
+      ) {
+        return state;
+      }
+
+      return {
+        stickers:
+          preset === "solved"
+            ? createSolvedStickers()
+            : createScrambledStickers(),
+      };
     }),
+  rotateFace: (face, direction = 1) =>
+    set((state) => ({
+      stickers: applyCubeMove(
+        state.stickers,
+        face,
+        direction
+      ),
+    })),
+  queueMove: (face, direction = 1) =>
+    set((state) => ({
+      moveQueue: [
+        ...state.moveQueue,
+        {
+          id: ++nextMoveId,
+          face,
+          direction,
+        },
+      ],
+    })),
+
+  startNextMove: () => {
+    const state = get();
+    if (
+      state.activeMove !== null ||
+      state.moveQueue.length === 0
+    ) {
+      return;
+    }
+
+    const [nextMove, ...remaining] = state.moveQueue;
+
+    set({
+      activeMove: nextMove,
+      moveQueue: remaining,
+      isAnimating: true,
+    });
+  },
+
+  completeMove: () => {
+    const state = get();
+
+    if (!state.activeMove) {
+      return;
+    }
+
+    const { face, direction } = state.activeMove;
+
+    set({
+      stickers: applyCubeMove(
+        state.stickers,
+        face,
+        direction
+      ),
+
+      activeMove: null,
+
+      isAnimating: false,
+    });
+  },
 }));

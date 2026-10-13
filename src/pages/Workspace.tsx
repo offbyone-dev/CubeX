@@ -2,6 +2,7 @@ import WorkspaceHeader from "../components/workspace/WorkspaceHeader";
 import ConfigurationPanel from "../components/workspace/ConfigurationPanel";
 import AnalysisPanel from "../components/workspace/AnalysisPanel";
 import InteractiveCube from "../components/cube/InteractiveCube";
+import RotationControls from "../components/workspace/RotationControls";
 
 export default function Workspace() {
   return (
@@ -28,9 +29,13 @@ export default function Workspace() {
               REAL-TIME RENDER
             </span>
           </div>
-          <div className="absolute inset-0">
-            <InteractiveCube />
-          </div>
+          <div className="absolute inset-0 pb-[170px]">
+             <InteractiveCube />
+              </div>
+
+     < div className="absolute bottom-0 left-0 right-0 z-20">
+       <RotationControls />
+      </div>
           <div className="pointer-events-none absolute bottom-7 left-1/2 z-10 flex -translate-x-1/2 gap-3">
             {["Drag · Rotate", "Scroll · Zoom", "Double click · Reset"].map(
               (item) => (

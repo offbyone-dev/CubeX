@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 
-import EditableCube from "./EditableCube";
+import AnimatedCube from "./AnimatedCube";
 
 export default function InteractiveCube() {
   return (
@@ -34,7 +34,7 @@ export default function InteractiveCube() {
         />
 
         <group scale={0.78}>
-          <EditableCube />
+          <AnimatedCube />
         </group>
 
         <ContactShadows
