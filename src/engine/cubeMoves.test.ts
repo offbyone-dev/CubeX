@@ -22,7 +22,6 @@ export function testCubeMoves() {
   const original = solvedCube();
 
   for (const face of faces) {
-    // A move followed by its inverse must restore the cube.
     const moved = applyCubeMove(original, face, 1);
     const restored = applyCubeMove(moved, face, -1);
 
@@ -30,7 +29,6 @@ export function testCubeMoves() {
       throw new Error(`${face} inverse test failed`);
     }
 
-    // Four quarter turns must restore the cube.
     let rotated = original;
 
     for (let i = 0; i < 4; i++) {
@@ -41,7 +39,6 @@ export function testCubeMoves() {
       throw new Error(`${face} four-turn test failed`);
     }
 
-    // Two half-turns must restore the cube.
     const halfTurned = applyCubeMove(original, face, 2);
     const halfRestored = applyCubeMove(halfTurned, face, 2);
 
