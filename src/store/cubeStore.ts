@@ -1,0 +1,201 @@
+import { create } from "zustand";
+import { getCubeState } from "../engine/cubeStates";
+
+export type Face = "U" | "R" | "F" | "D" | "L" | "B";
+
+export type StickerColor =
+  | "white"
+  | "yellow"
+  | "red"
+  | "orange"
+  | "blue"
+  | "green"
+  | null;
+
+export type CubeStickers = Record<Face, StickerColor[]>;
+
+export const FACE_COLORS: Record<Face, Exclude<StickerColor, null>> = {
+  U: "white",
+  R: "red",
+  F: "green",
+  D: "yellow",
+  L: "orange",
+  B: "blue",
+};
+
+export const COLOR_HEX: Record<Exclude<StickerColor, null>, string> = {
+  white: "#F5F5F5",
+  yellow: "#FFD500",
+  red: "#E53945",
+  orange: "#FF851B",
+  blue: "#2563EB",
+  green: "#19B87B",
+};
+
+type Vector = [number, number, number];
+
+const FACE_NORMALS: Record<Face, Vector> = {
+  U: [0, 1, 0],
+  R: [1, 0, 0],
+  F: [0, 0, 1],
+  D: [0, -1, 0],
+  L: [-1, 0, 0],
+  B: [0, 0, -1],
+};
+
+function vectorKey(vector: Vector): string {
+  return vector.join(",");
+}
+
+function dot(a: Vector, b: Vector): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+const FACE_BASIS: Record<
+  Face,
+  { right: Vector; up: Vector }
+> = {
+  U: { right: [1, 0, 0], up: [0, 0, -1] },
+  R: { right: [0, 0, -1], up: [0, 1, 0] },
+  F: { right: [1, 0, 0], up: [0, 1, 0] },
+  D: { right: [1, 0, 0], up: [0, 0, 1] },
+  L: { right: [0, 0, 1], up: [0, 1, 0] },
+  B: { right: [-1, 0, 0], up: [0, 1, 0] },
+};
+
+export function faceIndexFromPosition(
+  face: Face,
+  position: Vector
+): number {
+  const { right, up } = FACE_BASIS[face];
+
+  const column = dot(position, right) + 1;
+  const row = 1 - dot(position, up);
+
+  return row * 3 + column;
+}
+
+export function faceFromNormal(normal: Vector): Face {
+  const key = vectorKey(normal);
+
+  for (const face of Object.keys(FACE_NORMALS) as Face[]) {
+    if (vectorKey(FACE_NORMALS[face]) === key) {
+      return face;
+    }
+  }
+
+  throw new Error(`Unknown face normal: ${key}`);
+}
+
+function createEmptyStickers(): CubeStickers {
+  return {
+    U: Array(9).fill(null),
+    R: Array(9).fill(null),
+    F: Array(9).fill(null),
+    D: Array(9).fill(null),
+    L: Array(9).fill(null),
+    B: Array(9).fill(null),
+  };
+}
+
+function createSolvedStickers(): CubeStickers {
+  return {
+    U: Array(9).fill("white"),
+    R: Array(9).fill("red"),
+    F: Array(9).fill("green"),
+    D: Array(9).fill("yellow"),
+    L: Array(9).fill("orange"),
+    B: Array(9).fill("blue"),
+  };
+}
+function createScrambledStickers(): CubeStickers {
+  const stickers = createEmptyStickers();
+  const cubies = getCubeState("scrambled");
+
+  const originalFaces: Face[] = ["U", "R", "F", "D", "L", "B"];
+
+  for (const cubie of cubies) {
+    const home = cubie.id.split(",").map(Number) as Vector;
+
+    for (const originalFace of originalFaces) {
+      const originalNormal = FACE_NORMALS[originalFace];
+      if (dot(home, originalNormal) !== 1) continue;
+
+      const [nx, ny, nz] = originalNormal;
+      const { x, y, z } = cubie.orientation;
+
+      const currentNormal: Vector = [
+        x[0] * nx + y[0] * ny + z[0] * nz,
+        x[1] * nx + y[1] * ny + z[1] * nz,
+        x[2] * nx + y[2] * ny + z[2] * nz,
+      ];
+
+      const currentFace = faceFromNormal(currentNormal);
+      const index = faceIndexFromPosition(
+        currentFace,
+        cubie.position
+      );
+
+      stickers[currentFace][index] = FACE_COLORS[originalFace];
+    }
+  }
+
+  return stickers;
+}
+
+export type CubePreset = "scrambled" | "solved";
+
+type CubeStore = {
+  stickers: CubeStickers;
+  selectedFace: Face;
+  selectedColor: Exclude<StickerColor, null>;
+  setSelectedFace: (face: Face) => void;
+  setSelectedColor: (color: Exclude<StickerColor, null>) => void;
+  paintSticker: (face: Face, index: number) => void;
+  clearFace: (face: Face) => void;
+  resetCube: (preset?: CubePreset) => void;
+};
+
+export const useCubeStore = create<CubeStore>((set) => ({
+  stickers: createScrambledStickers(),
+  selectedFace: "U",
+  selectedColor: "white",
+
+  setSelectedFace: (face) => set({ selectedFace: face }),
+
+  setSelectedColor: (color) => set({ selectedColor: color }),
+
+  paintSticker: (face, index) =>
+    set((state) => {
+      if (index < 0 || index > 8 || index === 4) {
+        return state;
+      }
+
+      return {
+        stickers: {
+          ...state.stickers,
+          [face]: state.stickers[face].map((color, i) =>
+            i === index ? state.selectedColor : color
+          ),
+        },
+      };
+    }),
+
+  clearFace: (face) =>
+    set((state) => ({
+      stickers: {
+        ...state.stickers,
+        [face]: state.stickers[face].map((color, index) =>
+          index === 4 ? color : null
+        ),
+      },
+    })),
+
+  resetCube: (preset = "scrambled") =>
+    set({
+      stickers:
+        preset === "solved"
+          ? createSolvedStickers()
+          : createScrambledStickers(),
+    }),
+}));
