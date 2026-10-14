@@ -1,4 +1,5 @@
 import { create } from "zustand";
+
 import { getCubeState } from "../engine/cubeStates";
 
 import {
@@ -6,6 +7,10 @@ import {
   type MoveDirection,
 } from "../engine/cubeMoves";
 
+import {
+  generateScramble,
+  type ScrambleMove,
+} from "../engine/scramble";
 export type Face = "U" | "R" | "F" | "D" | "L" | "B";
 
 export type StickerColor =
@@ -21,10 +26,17 @@ export type CubeStickers = Record<Face, StickerColor[]>;
 
 export type CubePreset = "scrambled" | "solved";
 
+export type MoveSource =
+  | "manual"
+  | "scramble"
+  | "undo"
+  | "redo";
+
 export type QueuedMove = {
   id: number;
   face: Face;
   direction: MoveDirection;
+  source: MoveSource;
 };
 
 type Vector = [number, number, number];
@@ -52,7 +64,6 @@ export const COLOR_HEX: Record<
   blue: "#2563EB",
   green: "#19B87B",
 };
-
 
 const FACE_NORMALS: Record<Face, Vector> = {
   U: [0, 1, 0],
@@ -125,7 +136,6 @@ export function faceIndexFromPosition(
   return row * 3 + column;
 }
 
-
 export function faceFromNormal(
   normal: Vector
 ): Face {
@@ -161,7 +171,6 @@ function createSolvedStickers(): CubeStickers {
     B: Array(9).fill("blue"),
   };
 }
-
 function createScrambledStickers(): CubeStickers {
   const stickers = createEmptyStickers();
 
@@ -184,11 +193,13 @@ function createScrambledStickers(): CubeStickers {
     for (const originalFace of originalFaces) {
       const originalNormal =
         FACE_NORMALS[originalFace];
+
       if (dot(home, originalNormal) !== 1) {
         continue;
       }
 
       const [nx, ny, nz] = originalNormal;
+
       const { x, y, z } = cubie.orientation;
 
       const currentNormal: Vector = [
@@ -213,6 +224,38 @@ function createScrambledStickers(): CubeStickers {
   return stickers;
 }
 
+function inverseDirection(
+  direction: MoveDirection
+): MoveDirection {
+  if (direction === 1) return -1;
+  if (direction === -1) return 1;
+  return 2;
+}
+
+function createQueuedMove(
+  face: Face,
+  direction: MoveDirection,
+  source: MoveSource
+): QueuedMove {
+  return {
+    id: ++nextMoveId,
+    face,
+    direction,
+    source,
+  };
+}
+
+function isCubeBusy(state: {
+  isAnimating: boolean;
+  activeMove: QueuedMove | null;
+  moveQueue: QueuedMove[];
+}): boolean {
+  return (
+    state.isAnimating ||
+    state.activeMove !== null ||
+    state.moveQueue.length > 0
+  );
+}
 
 type CubeStore = {
   stickers: CubeStickers;
@@ -221,9 +264,12 @@ type CubeStore = {
   selectedColor: Exclude<StickerColor, null>;
 
   isAnimating: boolean;
+  activeMove: QueuedMove | null;
   moveQueue: QueuedMove[];
 
-  activeMove: QueuedMove | null;
+  moveHistory: ScrambleMove[];
+  redoStack: ScrambleMove[];
+  lastScramble: ScrambleMove[];
 
   setSelectedFace: (face: Face) => void;
 
@@ -245,6 +291,7 @@ type CubeStore = {
     face: Face,
     direction?: MoveDirection
   ) => void;
+
   setIsAnimating: (value: boolean) => void;
 
   queueMove: (
@@ -255,11 +302,17 @@ type CubeStore = {
   startNextMove: () => void;
 
   completeMove: () => void;
+  scrambleCube: (length?: number) => void;
+
+  undoMove: () => void;
+
+  redoMove: () => void;
 };
 
 let nextMoveId = 0;
+
 export const useCubeStore = create<CubeStore>((set, get) => ({
-  // Initial cube state
+
   stickers: createScrambledStickers(),
 
   selectedFace: "U",
@@ -268,9 +321,16 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
 
   isAnimating: false,
 
+  activeMove: null,
+
   moveQueue: [],
 
-  activeMove: null,
+  moveHistory: [],
+
+  redoStack: [],
+
+  lastScramble: [],
+
   setSelectedFace: (face) =>
     set({
       selectedFace: face,
@@ -279,17 +339,15 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
     set({
       selectedColor: color,
     }),
-
   setIsAnimating: (value) =>
     set({
       isAnimating: value,
     }),
+
   paintSticker: (face, index) =>
     set((state) => {
       if (
-        state.isAnimating ||
-        state.activeMove !== null ||
-        state.moveQueue.length > 0 ||
+        isCubeBusy(state) ||
         index < 0 ||
         index > 8 ||
         index === 4
@@ -308,16 +366,14 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
                 : color
           ),
         },
+        moveHistory: [],
+        redoStack: [],
+        lastScramble: [],
       };
     }),
-
   clearFace: (face) =>
     set((state) => {
-      if (
-        state.isAnimating ||
-        state.activeMove !== null ||
-        state.moveQueue.length > 0
-      ) {
+      if (isCubeBusy(state)) {
         return state;
       }
 
@@ -330,17 +386,15 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
               index === 4 ? color : null
           ),
         },
+
+        moveHistory: [],
+        redoStack: [],
+        lastScramble: [],
       };
     }),
-
-
   resetCube: (preset = "scrambled") =>
     set((state) => {
-      if (
-        state.isAnimating ||
-        state.activeMove !== null ||
-        state.moveQueue.length > 0
-      ) {
+      if (isCubeBusy(state)) {
         return state;
       }
 
@@ -349,30 +403,45 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
           preset === "solved"
             ? createSolvedStickers()
             : createScrambledStickers(),
+
+        moveHistory: [],
+        redoStack: [],
+        lastScramble: [],
       };
     }),
   rotateFace: (face, direction = 1) =>
-    set((state) => ({
-      stickers: applyCubeMove(
-        state.stickers,
-        face,
-        direction
-      ),
-    })),
+    set((state) => {
+      if (isCubeBusy(state)) {
+        return state;
+      }
+
+      return {
+        stickers: applyCubeMove(
+          state.stickers,
+          face,
+          direction
+        ),
+        moveHistory: [],
+        redoStack: [],
+        lastScramble: [],
+      };
+    }),
+
   queueMove: (face, direction = 1) =>
     set((state) => ({
       moveQueue: [
         ...state.moveQueue,
-        {
-          id: ++nextMoveId,
+        createQueuedMove(
           face,
           direction,
-        },
+          "manual"
+        ),
       ],
     })),
 
   startNextMove: () => {
     const state = get();
+
     if (
       state.activeMove !== null ||
       state.moveQueue.length === 0
@@ -380,7 +449,8 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
       return;
     }
 
-    const [nextMove, ...remaining] = state.moveQueue;
+    const [nextMove, ...remaining] =
+      state.moveQueue;
 
     set({
       activeMove: nextMove,
@@ -396,18 +466,164 @@ export const useCubeStore = create<CubeStore>((set, get) => ({
       return;
     }
 
-    const { face, direction } = state.activeMove;
+    const {
+      face,
+      direction,
+      source,
+    } = state.activeMove;
 
+    const completedMove: ScrambleMove = {
+      face,
+      direction,
+    };
+
+    const nextStickers = applyCubeMove(
+      state.stickers,
+      face,
+      direction
+    );
+
+    if (source === "undo") {
+      const lastMove =
+        state.moveHistory[
+          state.moveHistory.length - 1
+        ];
+
+      if (!lastMove) {
+        set({
+          activeMove: null,
+          isAnimating: false,
+        });
+
+        return;
+      }
+
+      set({
+        stickers: nextStickers,
+
+        moveHistory:
+          state.moveHistory.slice(0, -1),
+
+        redoStack: [
+          ...state.redoStack,
+          lastMove,
+        ],
+
+        activeMove: null,
+        isAnimating: false,
+      });
+
+      return;
+    }
+
+    if (source === "redo") {
+      set({
+        stickers: nextStickers,
+
+        moveHistory: [
+          ...state.moveHistory,
+          completedMove,
+        ],
+
+        redoStack:
+          state.redoStack.slice(0, -1),
+
+        activeMove: null,
+        isAnimating: false,
+      });
+
+      return;
+    }
     set({
-      stickers: applyCubeMove(
-        state.stickers,
-        face,
-        direction
-      ),
+      stickers: nextStickers,
+
+      moveHistory: [
+        ...state.moveHistory,
+        completedMove,
+      ],
+
+      redoStack: [],
 
       activeMove: null,
-
       isAnimating: false,
+    });
+  },
+
+  scrambleCube: (length = 25) => {
+    const state = get();
+    if (isCubeBusy(state)) {
+      return;
+    }
+
+    const scramble = generateScramble(length);
+
+    if (scramble.length === 0) {
+      return;
+    }
+
+    const queuedMoves = scramble.map(
+      ({ face, direction }) =>
+        createQueuedMove(
+          face,
+          direction,
+          "scramble"
+        )
+    );
+
+    set({
+      lastScramble: scramble,
+      moveQueue: queuedMoves,
+      redoStack: [],
+    });
+  },
+  undoMove: () => {
+    const state = get();
+
+    if (
+      isCubeBusy(state) ||
+      state.moveHistory.length === 0
+    ) {
+      return;
+    }
+
+    const lastMove =
+      state.moveHistory[
+        state.moveHistory.length - 1
+      ];
+
+    const inverseMove = createQueuedMove(
+      lastMove.face,
+      inverseDirection(lastMove.direction),
+      "undo"
+    );
+
+    set({
+      moveQueue: [inverseMove],
+    });
+  },
+  redoMove: () => {
+    const state = get();
+
+    if (
+      isCubeBusy(state) ||
+      state.redoStack.length === 0
+    ) {
+      return;
+    }
+
+    const lastUndoneMove =
+      state.redoStack[
+        state.redoStack.length - 1
+      ];
+
+    const redoMove = createQueuedMove(
+      lastUndoneMove.face,
+      lastUndoneMove.direction,
+      "redo"
+    );
+
+    set({
+      moveQueue: [redoMove],
     });
   },
 }));
