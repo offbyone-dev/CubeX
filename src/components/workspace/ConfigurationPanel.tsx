@@ -19,7 +19,7 @@ const palette: Exclude<StickerColor, null>[] = [
 
 
 export default function ConfigurationPanel() {
-  // Selected face
+
   const selectedFace = useCubeStore(
     (state) => state.selectedFace
   );
@@ -186,48 +186,52 @@ export default function ConfigurationPanel() {
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between text-[11px]">
+       <div className="mt-6 flex items-center justify-between gap-3 text-[11px]">
 
-        <button
-          type="button"
-          onClick={() =>
-            resetCube("scrambled")
-          }
-          disabled={editingLocked}
-          title={
-            editingLocked
-              ? "Wait for the rotation to finish"
-              : "Reset cube"
-          }
-          className={`text-[#9299AC] transition ${
-            editingLocked
-              ? "cursor-not-allowed opacity-40"
-              : "hover:text-white"
-          }`}
-        >
-          Reset
-        </button>
+  <button
+    type="button"
+    onClick={() => resetCube("scrambled")}
+    disabled={editingLocked}
+    title="Reset to default scrambled cube"
+    className={`text-[#9299AC] transition ${
+      editingLocked
+        ? "cursor-not-allowed opacity-40"
+        : "hover:text-white"
+    }`}
+  >
+    Reset
+  </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            clearFace(selectedFace)
-          }
-          disabled={editingLocked}
-          title={
-            editingLocked
-              ? "Wait for the rotation to finish"
-              : "Clear selected face"
-          }
-          className={`text-[#9299AC] transition ${
-            editingLocked
-              ? "cursor-not-allowed opacity-40"
-              : "hover:text-white"
-          }`}
-        >
-          Clear face
-        </button>
-      </div>
+
+  <button
+    type="button"
+    onClick={() => resetCube("solved")}
+    disabled={editingLocked}
+    title="Set cube to solved state"
+    className={`rounded-md border border-[#32C48D]/30 bg-[#32C48D]/10 px-3 py-2 text-[#32C48D] transition ${
+      editingLocked
+        ? "cursor-not-allowed opacity-40"
+        : "hover:border-[#32C48D] hover:bg-[#32C48D]/20"
+    }`}
+  >
+    Solved
+  </button>
+
+  <button
+    type="button"
+    onClick={() => clearFace(selectedFace)}
+    disabled={editingLocked}
+    title="Clear selected face"
+    className={`text-[#9299AC] transition ${
+      editingLocked
+        ? "cursor-not-allowed opacity-40"
+        : "hover:text-white"
+    }`}
+  >
+    Clear face
+  </button>
+
+</div>
     </aside>
   );
 }

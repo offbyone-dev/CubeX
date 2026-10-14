@@ -1,27 +1,160 @@
-const checks = [
-  { label: "54 stickers detected", done: false },
-  { label: "6 colors detected", done: false },
-  { label: "Center pieces valid", done: false },
-  { label: "Edge pieces valid", done: false },
-  { label: "Corner pieces valid", done: false },
-];
+import { useMemo, useState } from "react";
+import { useCubeStore } from "../../store/cubeStore";
+import { validateCube, type CubeValidationResult } from "../../engine/cubeValidation";
+
+type Check = {
+  label: string;
+  done: boolean;
+};
 
 export default function AnalysisPanel() {
+  const stickers = useCubeStore((state) => state.stickers);
+  const isAnimating = useCubeStore((state) => state.isAnimating);
+  const activeMove = useCubeStore((state) => state.activeMove);
+  const moveQueue = useCubeStore((state) => state.moveQueue);
+
+  const [validatedStickers, setValidatedStickers] =
+    useState<typeof stickers | null>(null);
+
+  const [validationResult, setValidationResult] =
+    useState<CubeValidationResult | null>(null);
+
+  const isBusy =
+    isAnimating ||
+    activeMove !== null ||
+    moveQueue.length > 0;
+  const currentSignature = useMemo(
+    () => JSON.stringify(stickers),
+    [stickers]
+  );
+
+  const validatedSignature = useMemo(
+    () =>
+      validatedStickers
+        ? JSON.stringify(validatedStickers)
+        : null,
+    [validatedStickers]
+  );
+
+  const currentResult =
+    !isBusy &&
+    currentSignature === validatedSignature
+      ? validationResult
+      : null;
+
+  const checks: Check[] = useMemo(() => {
+    if (!currentResult) {
+      return [
+        { label: "54 stickers detected", done: false },
+        { label: "6 colors detected", done: false },
+        { label: "Center pieces valid", done: false },
+        { label: "Edge pieces valid", done: false },
+        { label: "Corner pieces valid", done: false },
+      ];
+    }
+
+    const hasError = (...codes: string[]) =>
+      currentResult.errors.some((error) =>
+        codes.includes(error.code)
+      );
+
+    const completeStickers =
+      !hasError("MISSING_STICKERS");
+
+    const correctColors =
+      !hasError("INVALID_COLOR_COUNT");
+
+    const validCenters =
+      !hasError("INVALID_CENTER");
+
+    const validEdges =
+      completeStickers &&
+      correctColors &&
+      validCenters &&
+      !hasError(
+        "INVALID_EDGE",
+        "INVALID_ORIENTATION",
+        "INVALID_PARITY"
+      );
+
+    const validCorners =
+      completeStickers &&
+      correctColors &&
+      validCenters &&
+      !hasError(
+        "INVALID_CORNER",
+        "INVALID_ORIENTATION",
+        "INVALID_PARITY"
+      );
+
+    return [
+      {
+        label: "54 stickers detected",
+        done: completeStickers,
+      },
+      {
+        label: "6 colors detected",
+        done: correctColors,
+      },
+      {
+        label: "Center pieces valid",
+        done: validCenters,
+      },
+      {
+        label: "Edge pieces valid",
+        done: validEdges,
+      },
+      {
+        label: "Corner pieces valid",
+        done: validCorners,
+      },
+    ];
+  }, [currentResult]);
+
+  function handleValidate() {
+    if (isBusy) return;
+
+    const result = validateCube(stickers);
+
+    setValidatedStickers(stickers);
+    setValidationResult(result);
+  }
+
+  const isValid = currentResult?.isValid === true;
+  const isInvalid = currentResult?.isValid === false;
+
+  const statusTitle = isValid
+    ? "Cube Validated"
+    : isInvalid
+      ? "Validation Failed"
+      : "Awaiting Validation";
+
+  const statusDescription = isValid
+    ? "Your cube configuration is valid and ready for solving."
+    : isInvalid
+      ? "We found issues with your cube configuration."
+      : "Run validation to check your configuration.";
+
   return (
-    <aside className="flex h-full flex-col border-l border-white/10 bg-[#0B0E16] px-6 py-7">
+    <div className="flex flex-col border-b border-white/10 bg-[#0B0E16] px-6 py-7">
+  
+
       <div>
         <div className="flex items-center justify-between">
           <span className="text-[9px] tracking-[0.18em] text-[#6F7892]">
             DIAGNOSTICS
           </span>
 
-          <span className="text-[9px] text-[#6F7892]">02</span>
+          <span className="text-[9px] text-[#6F7892]">
+            02
+          </span>
         </div>
 
         <h2 className="mt-3 text-[15px] font-semibold text-white">
           CUBE ANALYSIS
         </h2>
       </div>
+
       <div className="mt-7">
         {checks.map((check) => (
           <div
@@ -29,7 +162,7 @@ export default function AnalysisPanel() {
             className="flex items-center gap-3 border-b border-white/10 py-4"
           >
             <span
-              className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] ${
+              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] ${
                 check.done
                   ? "border-[#32C48D] text-[#32C48D]"
                   : "border-[#41485A] text-[#41485A]"
@@ -38,16 +171,39 @@ export default function AnalysisPanel() {
               {check.done ? "✓" : ""}
             </span>
 
-            <span className="text-[11px] text-[#9299AC]">
+            <span
+              className={`text-[11px] ${
+                check.done
+                  ? "text-[#D9E8E1]"
+                  : "text-[#9299AC]"
+              }`}
+            >
               {check.label}
             </span>
           </div>
         ))}
       </div>
-      <div className="mt-auto pt-16 text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#34405C] bg-[#0D111D]">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#34405C] text-[18px] text-[#9299AC]">
-            ...
+
+      <div className="pt-10 text-center">
+        <div
+          className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full border bg-[#0D111D] ${
+            isValid
+              ? "border-[#32C48D]/60"
+              : isInvalid
+                ? "border-[#F87171]/60"
+                : "border-[#34405C]"
+          }`}
+        >
+          <div
+            className={`flex h-14 w-14 items-center justify-center rounded-full border text-[18px] ${
+              isValid
+                ? "border-[#32C48D] text-[#32C48D]"
+                : isInvalid
+                  ? "border-[#F87171] text-[#F87171]"
+                  : "border-[#34405C] text-[#9299AC]"
+            }`}
+          >
+            {isValid ? "✓" : isInvalid ? "!" : "..."}
           </div>
         </div>
 
@@ -55,26 +211,67 @@ export default function AnalysisPanel() {
           STATUS
         </p>
 
-        <h3 className="mt-3 text-[15px] font-semibold text-white">
-          Awaiting Validation
+        <h3
+          className={`mt-3 text-[15px] font-semibold ${
+            isValid
+              ? "text-[#32C48D]"
+              : isInvalid
+                ? "text-[#F87171]"
+                : "text-white"
+          }`}
+        >
+          {statusTitle}
         </h3>
 
         <p className="mt-2 text-[10px] leading-[1.7] text-[#6F7892]">
-          Run validation to check your configuration.
+          {statusDescription}
         </p>
+
 
         <button
           type="button"
-          disabled
-          className="mt-7 w-full cursor-not-allowed rounded-full bg-[#F5F6FF]/60 px-5 py-4 text-[11px] font-semibold text-[#080A12]"
+          onClick={handleValidate}
+          disabled={isBusy}
+          className={`mt-7 w-full rounded-full px-5 py-4 text-[11px] font-semibold transition-all duration-200 ${
+            isBusy
+              ? "cursor-not-allowed bg-[#F5F6FF]/40 text-[#080A12]"
+              : "cursor-pointer bg-[#F5F6FF] text-[#080A12] hover:bg-[#32C48D]"
+          }`}
         >
-          Validate Cube →
+          {isBusy
+            ? "Cube Moving..."
+            : "Validate Cube →"}
         </button>
 
         <p className="mt-4 text-[10px] text-[#6F7892]">
           I'm Stuck
         </p>
       </div>
-    </aside>
+
+      {isInvalid && currentResult && (
+        <div className="mt-7 rounded-xl border border-[#F87171]/20 bg-[#F87171]/5 p-4">
+          <p className="mb-3 text-[10px] font-semibold tracking-[0.12em] text-[#F87171]">
+            ISSUES DETECTED
+          </p>
+
+          <div className="max-h-52 space-y-3 overflow-y-auto pr-1">
+            {currentResult.errors.map((error, index) => (
+              <div
+                key={`${error.code}-${index}`}
+                className="flex items-start gap-2"
+              >
+                <span className="mt-0.5 text-[11px] text-[#F87171]">
+                  •
+                </span>
+
+                <p className="text-[10px] leading-[1.6] text-[#B6A0A6]">
+                  {error.message}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
