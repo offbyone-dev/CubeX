@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect,useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
@@ -16,7 +16,6 @@ type Vector = [number, number, number];
 type Axis = "x" | "y" | "z";
 
 const DURATION = 0.35;
-
 const FACE_DATA: {
   face: Face;
   normal: Vector;
@@ -61,7 +60,7 @@ const FACE_DATA: {
   },
 ];
 
-const POSITIONS: Vector[] = [];
+const POSITIONS:Vector[] = [];
 
 for (let x = -1; x <= 1; x++) {
   for (let y = -1; y <= 1; y++) {
@@ -72,9 +71,9 @@ for (let x = -1; x <= 1; x++) {
   }
 }
 
-function getMoveConfig(face: Face): {
+function getMoveConfig(face:Face): {
   axis: Axis;
-  layer: number;
+  layer:number;
 } {
   switch (face) {
     case "R":
@@ -119,8 +118,8 @@ function CubePiece({
             position[2] * normal[2] ===
           1
         );
-      }).map(({ face, position: stickerPosition, rotation }) => {
-        const index = faceIndexFromPosition(face, position);
+      }).map(({ face,position: stickerPosition,rotation }) => {
+        const index = faceIndexFromPosition(face,position);
         const color: StickerColor = stickers[face][index];
 
         return (
@@ -129,7 +128,7 @@ function CubePiece({
             position={stickerPosition}
             rotation={rotation}
           >
-            <planeGeometry args={[0.83, 0.83]} />
+            <planeGeometry args={[0.83,0.83]} />
             <meshStandardMaterial
               color={color ? COLOR_HEX[color] : "#252A36"}
               roughness={0.35}
@@ -162,7 +161,7 @@ export default function AnimatedCube() {
     if (!activeMove && moveQueue.length > 0) {
       startNextMove();
     }
-  }, [activeMove, moveQueue, startNextMove]);
+  }, [activeMove,moveQueue,startNextMove]);
   useEffect(() => {
     elapsed.current = 0;
 
@@ -183,12 +182,10 @@ export default function AnimatedCube() {
       1
     );
 
-    const eased =
-      progress * progress * (3 - 2 * progress);
+    const eased = progress * progress * (3 - 2 * progress);
 
     // Clockwise rotation is positive for R, U, F and negative for L, D, B.
-    const angle =
-      (-layer * activeMove.direction * Math.PI) / 2;
+    const angle =(-layer * activeMove.direction * Math.PI) / 2;
 
     rotationGroup.current.rotation[axis] =
       angle * eased;

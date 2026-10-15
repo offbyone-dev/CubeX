@@ -9,7 +9,6 @@ import {
   faceIndexFromPosition,
 } from "../store/cubeStore";
 
-
 export type ValidationErrorCode =
   | "MISSING_STICKERS"
   | "INVALID_COLOR_COUNT"

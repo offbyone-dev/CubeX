@@ -1,6 +1,15 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import { useCubeStore } from "../../store/cubeStore";
-import { validateCube, type CubeValidationResult } from "../../engine/cubeValidation";
+import { useSolutionStore } from "../../store/solutionStore";
+
+import {
+  validateCube,
+  type CubeValidationResult,
+} from "../../engine/cubeValidation";
+
+import { solveCube } from "../../engine/automaticSolver";
 
 type Check = {
   label: string;
@@ -8,21 +17,32 @@ type Check = {
 };
 
 export default function AnalysisPanel() {
+  const navigate = useNavigate();
+
   const stickers = useCubeStore((state) => state.stickers);
   const isAnimating = useCubeStore((state) => state.isAnimating);
   const activeMove = useCubeStore((state) => state.activeMove);
   const moveQueue = useCubeStore((state) => state.moveQueue);
 
+  const setSolution = useSolutionStore(
+    (state) => state.setSolution
+  );
   const [validatedStickers, setValidatedStickers] =
     useState<typeof stickers | null>(null);
 
   const [validationResult, setValidationResult] =
     useState<CubeValidationResult | null>(null);
 
+  const [isSolving, setIsSolving] = useState(false);
+  const [solverError, setSolverError] = useState<string | null>(
+    null
+  );
+
   const isBusy =
     isAnimating ||
     activeMove !== null ||
     moveQueue.length > 0;
+
   const currentSignature = useMemo(
     () => JSON.stringify(stickers),
     [stickers]
@@ -112,12 +132,63 @@ export default function AnalysisPanel() {
   }, [currentResult]);
 
   function handleValidate() {
-    if (isBusy) return;
+    if (isBusy || isSolving) return;
 
     const result = validateCube(stickers);
 
     setValidatedStickers(stickers);
     setValidationResult(result);
+    setSolverError(null);
+  }
+
+  async function handleSolve() {
+    if (isBusy || isSolving || !currentResult?.isValid) {
+      return;
+    }
+
+    setIsSolving(true);
+    setSolverError(null);
+    const initialStickers = {
+      U: [...stickers.U],
+      R: [...stickers.R],
+      F: [...stickers.F],
+      D: [...stickers.D],
+      L: [...stickers.L],
+      B: [...stickers.B],
+    };
+
+    try {
+      const result = await solveCube(initialStickers);
+      const latestStickers = useCubeStore.getState().stickers;
+      const latestState = useCubeStore.getState();
+
+      const cubeChanged =
+        JSON.stringify(latestStickers) !==
+        JSON.stringify(initialStickers);
+
+      const cubeMoving =
+        latestState.isAnimating ||
+        latestState.activeMove !== null ||
+        latestState.moveQueue.length > 0;
+
+      if (cubeChanged || cubeMoving) {
+        throw new Error(
+          "Cube configuration changed while solving. Please validate and try again."
+        );
+      }
+
+      setSolution(initialStickers, result);
+
+      navigate("/solve");
+    } catch (error) {
+      setSolverError(
+        error instanceof Error
+          ? error.message
+          : "Unable to calculate a solution."
+      );
+    } finally {
+      setIsSolving(false);
+    }
   }
 
   const isValid = currentResult?.isValid === true;
@@ -137,7 +208,6 @@ export default function AnalysisPanel() {
 
   return (
     <div className="flex flex-col border-b border-white/10 bg-[#0B0E16] px-6 py-7">
-  
 
       <div>
         <div className="flex items-center justify-between">
@@ -227,26 +297,56 @@ export default function AnalysisPanel() {
           {statusDescription}
         </p>
 
-
         <button
           type="button"
           onClick={handleValidate}
-          disabled={isBusy}
+          disabled={isBusy || isSolving}
           className={`mt-7 w-full rounded-full px-5 py-4 text-[11px] font-semibold transition-all duration-200 ${
-            isBusy
+            isBusy || isSolving
               ? "cursor-not-allowed bg-[#F5F6FF]/40 text-[#080A12]"
               : "cursor-pointer bg-[#F5F6FF] text-[#080A12] hover:bg-[#32C48D]"
           }`}
         >
           {isBusy
             ? "Cube Moving..."
-            : "Validate Cube →"}
+            : isSolving
+              ? "Calculating..."
+              : "Validate Cube →"}
         </button>
+
+        {isValid && (
+          <button
+            type="button"
+            onClick={handleSolve}
+            disabled={isBusy || isSolving}
+            className={`mt-3 w-full rounded-full px-5 py-4 text-[11px] font-semibold transition-all duration-200 ${
+              isBusy || isSolving
+                ? "cursor-not-allowed bg-[#8EA4FF]/30 text-white/50"
+                : "bg-[#8EA4FF] text-[#080A12] hover:bg-[#B7C4FF]"
+            }`}
+          >
+            {isSolving
+              ? "Calculating Solution..."
+              : "Solve Cube →"}
+          </button>
+        )}
 
         <p className="mt-4 text-[10px] text-[#6F7892]">
           I'm Stuck
         </p>
       </div>
+
+      {solverError && (
+        <div className="mt-5 rounded-xl border border-[#F87171]/20 bg-[#F87171]/5 p-4">
+          <p className="text-[10px] font-semibold text-[#F87171]">
+            SOLVER ERROR
+          </p>
+
+          <p className="mt-2 text-[10px] leading-relaxed text-[#B6A0A6]">
+            {solverError}
+          </p>
+        </div>
+      )}
 
       {isInvalid && currentResult && (
         <div className="mt-7 rounded-xl border border-[#F87171]/20 bg-[#F87171]/5 p-4">

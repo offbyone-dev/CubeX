@@ -5,10 +5,7 @@ export default function Footer() {
     <footer className="relative border-t border-white/10 bg-[#080A12] text-white">
       <div className="mx-auto max-w-[1440px] px-6 pb-8 pt-16 md:px-12">
 
-
         <div className="grid grid-cols-1 gap-12 border-b border-white/10 pb-16 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
-
-
           <div>
             <Link to="/" className="inline-flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#8EA4FF]/30 bg-[#8EA4FF]/10 text-xl text-[#A6B7FF]">
@@ -37,7 +34,6 @@ export default function Footer() {
             <h3 className="mb-7 text-[11px] font-semibold tracking-[0.18em] text-[#F5F6FF]">
               EXPLORE
             </h3>
-
             <div className="flex flex-col items-start gap-4 text-[13px] text-[#9299AC]">
               <Link
                 to="/"

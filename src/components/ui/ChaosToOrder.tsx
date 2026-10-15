@@ -2,7 +2,6 @@ import { Canvas } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";
 import CubeModel from "../cube/CubeModel";
 
-// Cube state types
 type CubeState = "scrambled" | "partial" | "solved";
 
 const cubeStates: {
@@ -46,23 +45,16 @@ function MiniCube({ state }: { state: CubeState }) {
       >
     
         <ambientLight intensity={1.8} />
-
-        
         <directionalLight
           position={[5, 8, 5]}
           intensity={3}
         />
-
         <directionalLight
           position={[-5, 3, -5]}
           intensity={0.8}
           color="#8EA4FF"
         />
-
-        
         <CubeModel state={state} />
-
-        {/* Ground Shadow */}
         <ContactShadows
           position={[0, -2.3, 0]}
           opacity={0.25}
@@ -80,7 +72,6 @@ export default function ChaosToOrder() {
     <section className="mx-auto max-w-[1440px] px-6 py-20 md:px-12">
       <div className="rounded-[24px] border border-white/10 bg-[#0A0D17] px-6 py-20 md:px-12 lg:px-16">
         <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-[0.8fr_1.2fr]">
-
           <div>
             <div className="mb-6 flex items-center gap-3">
               <span className="h-[1px] w-6 bg-[#8EA4FF]" />
@@ -111,7 +102,6 @@ export default function ChaosToOrder() {
                 key={state.number}
                 className="relative flex flex-col items-center"
               >
-
                 <MiniCube state={state.state} />
                 <div className="mt-5 w-full text-center">
 

@@ -132,7 +132,6 @@ export function applyCubeMove(
       }
 
       const targetFace = faceFromNormal(stickerNormal);
-
       const targetIndex = faceIndexFromPosition(
         targetFace,
         position

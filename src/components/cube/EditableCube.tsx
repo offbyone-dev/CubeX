@@ -55,7 +55,6 @@ const FACE_DATA: {
 
 function EditableCubie({ position }: { position: Vector }) {
   const stickers = useCubeStore((state) => state.stickers);
-
   return (
     <group position={position}>
       <RoundedBox
@@ -96,7 +95,6 @@ function EditableCubie({ position }: { position: Vector }) {
     </group>
   );
 }
-
 export default function EditableCube() {
   const positions: Vector[] = [];
 
