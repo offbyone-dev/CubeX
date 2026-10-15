@@ -1,7 +1,5 @@
 export type Vector3Tuple = [number, number, number];
-
 export type Axis = "x" | "y" | "z";
-
 export type CubeMove = {
   axis: Axis;
   layer: number;

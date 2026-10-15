@@ -6,13 +6,11 @@ import * as THREE from "three";
 import CubeModel from "./CubeModel";
 function RotatingCube() {
   const cubeRef = useRef<THREE.Group>(null);
-
   useFrame((_, delta) => {
     if (cubeRef.current) {
       cubeRef.current.rotation.y += delta * 0.12;
     }
   });
-
   return (
     <group ref={cubeRef}>
       <CubeModel />

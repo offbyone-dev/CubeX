@@ -35,7 +35,6 @@ export function generateScramble(
   const moves: ScrambleMove[] = [];
 
   let previousFace: Face | null = null;
-
   for (let i = 0; i < length; i++) {
     const availableFaces = FACES.filter((face) => {
       if (previousFace === null) return true;

@@ -12,7 +12,6 @@ export default function Workspace() {
       <div className="grid min-h-[calc(100vh-64px)] grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_260px]">
         <ConfigurationPanel />
 
-    
         <section className="relative flex min-h-[650px] flex-col overflow-hidden bg-[#080A12]">
           <div className="pointer-events-none absolute left-7 top-7 z-10">
             <p className="text-[9px] tracking-[0.18em] text-[#6F7892]">

@@ -7,7 +7,6 @@ import {
 
 
 const faces: Face[] = ["U", "R", "F", "D", "L", "B"];
-
 const palette: Exclude<StickerColor, null>[] = [
   "white",
   "yellow",
@@ -19,7 +18,6 @@ const palette: Exclude<StickerColor, null>[] = [
 
 
 export default function ConfigurationPanel() {
-
   const selectedFace = useCubeStore(
     (state) => state.selectedFace
   );

@@ -26,19 +26,15 @@ function runTest(
   expectedValid: boolean
 ): boolean {
   const result = validateCube(cube);
-
   const passed = result.isValid === expectedValid;
-
   console.log(
     `${passed ? "PASS" : "FAIL"} | ${name}`
   );
-
   if (!passed) {
     console.log("Expected valid:", expectedValid);
     console.log("Actual valid:", result.isValid);
     console.log("Errors:", result.errors);
   }
-
   return passed;
 }
 
@@ -59,7 +55,6 @@ function test(
 
 test("Solved cube", createSolvedCube(), true);
 
-
 for (const face of FACES) {
   for (const direction of DIRECTIONS) {
     const cube = applyCubeMove(
@@ -78,11 +73,9 @@ for (const face of FACES) {
 
 for (let trial = 1; trial <= 100; trial++) {
   let cube = createSolvedCube();
-
   for (let move = 0; move < 25; move++) {
     const face =
       FACES[Math.floor(Math.random() * FACES.length)];
-
     const direction =
       DIRECTIONS[
         Math.floor(Math.random() * DIRECTIONS.length)
@@ -97,11 +90,9 @@ for (let trial = 1; trial <= 100; trial++) {
 const missingStickerCube = createSolvedCube();
 missingStickerCube.F[0] = null;
 test("Missing sticker", missingStickerCube, false);
-
 const wrongCountCube = createSolvedCube();
 wrongCountCube.F[0] = "red";
 test("Invalid color count", wrongCountCube, false);
-
 const impossibleEdgeCube = createSolvedCube();
 impossibleEdgeCube.U[1] = "yellow";
 
@@ -129,10 +120,8 @@ const tempCorner = twistedCornerCube.U[8];
 
 twistedCornerCube.U[8] =
   twistedCornerCube.R[0];
-
 twistedCornerCube.R[0] =
   twistedCornerCube.F[2];
-
 twistedCornerCube.F[2] = tempCorner;
 
 test(
@@ -148,13 +137,10 @@ const tempUR = [
   swappedEdgesCube.U[5],
   swappedEdgesCube.R[1],
 ];
-
 swappedEdgesCube.U[5] =
   swappedEdgesCube.U[7];
-
 swappedEdgesCube.R[1] =
   swappedEdgesCube.F[1];
-
 swappedEdgesCube.U[7] = tempUR[0];
 swappedEdgesCube.F[1] = tempUR[1];
 

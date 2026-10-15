@@ -51,7 +51,7 @@ export default function BehindTheSolve() {
         </h2>
 
         <p className="mt-5 max-w-[420px] text-[14px] leading-[1.8] text-[#9299AC]">
-          Every sticker becomes state. Every state becomes a searchable
+          Every sticker becomes state.Every state becomes a searchable
           path to a solved cube.
         </p>
       </div>
