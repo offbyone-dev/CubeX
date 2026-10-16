@@ -1,44 +1,41 @@
-import { Link,NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { Box } from "lucide-react";
 
 export default function Navbar() {
-  const navItems = [
-    { label: "Solver", path: "/workspace" },
-    { label: "Visualizer", path: "/visualizer" },
-    { label: "Algorithm", path: "/#algorithm" },
-    { label: "How It Works", path: "/#workflow" },
-  ];
-
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080A12]/90 backdrop-blur-xl">
-      <nav className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-6 md:px-12">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center">
-            <div className="h-5 w-5 rotate-45 border-2 border-[#8EA4FF] bg-[#8EA4FF]/20" />
-          </div>
-
+      <nav className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 sm:px-6 md:px-12">
+        <Link
+          to="/"
+          className="flex items-center gap-3"
+        >
+         <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#8EA4FF]/25 bg-[#8EA4FF]/10">
+       <Box
+      size={22}
+      strokeWidth={1.7}
+      className="text-[#8EA4FF]"
+       />
+       </div>
           <span className="text-[15px] font-bold tracking-[0.12em] text-white">
-            CUBE<span className="text-[#8EA4FF]">X</span>
+            CUBE
+            <span className="text-[#8EA4FF]">
+              X
+            </span>
           </span>
         </Link>
-        <div className="hidden items-center gap-9 md:flex">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.label}
-              to={item.path}
-              className="text-[12px] font-medium text-[#9299AC] transition-colors duration-200 hover:text-white"
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </div>
         <Link
           to="/workspace"
-          className="rounded-full bg-[#F5F6FF] px-6 py-3 text-[12px] font-semibold text-[#080A12] transition-all duration-300 hover:bg-[#DCE3FF]"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#F5F6FF] px-5 py-3 text-[11px] font-semibold text-[#080A12] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#DCE3FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8EA4FF] sm:px-6 sm:text-[12px]"
         >
-          Start Solving <span className="ml-2">→</span>
+          Start Solving
+
+          <span className="ml-2">
+            →
+          </span>
         </Link>
 
       </nav>
+
     </header>
   );
 }
