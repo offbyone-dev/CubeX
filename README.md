@@ -12,6 +12,8 @@ Instead of simply displaying a sequence of moves like `R U R' U'`, CubeX lets yo
 
 **The goal is simple: don't just show the solution. Visualize it.**
 
+### [Explore CubeX — Live Demo](https://cube-x-brown.vercel.app/)
+
 ---
 
 ## Features
@@ -94,9 +96,13 @@ CubeX combines application state management, cube-solving logic and 3D rendering
 The main components are:
 
 - **Cube State Management:** Tracks the cube configuration and application state.
+
 - **Configuration Validation:** Checks whether the entered cube state is suitable for solving.
+
 - **Solving Engine:** Generates the sequence of moves needed to solve a valid configuration.
+
 - **3D Rendering:** Represents the cube and its individual pieces in a 3D environment.
+
 - **Animation and Playback:** Executes the generated moves visually while managing playback controls.
 
 ### The Core Challenge: Keeping Logic and Visualization in Sync
@@ -137,15 +143,15 @@ This makes CubeX an exploration of:
 
 ### Homepage
 
-<!-- Add homepage screenshot here -->
+![CubeX Homepage](./screenshots/homepage.png)
 
 ### Cube Workspace
 
-<!-- Add workspace screenshot here -->
+![CubeX Workspace](./screenshots/workspace.png)
 
 ### Solution Playback
 
-<!-- Add solver screenshot here -->
+![CubeX Solution Playback](./screenshots/solver.png)
 
 ---
 
@@ -197,6 +203,14 @@ npm run build
 ```text
 CubeX/
 ├── public/
+│   └── assets/
+│       └── search-worker-entry.js
+│
+├── screenshots/
+│   ├── homepage.png
+│   ├── workspace.png
+│   └── solver.png
+│
 ├── src/
 │   ├── components/
 │   │   ├── cube/
@@ -204,11 +218,13 @@ CubeX/
 │   │   ├── solve/
 │   │   ├── ui/
 │   │   └── workspace/
+│   │
 │   ├── engine/
 │   ├── pages/
 │   ├── store/
 │   ├── App.tsx
 │   └── main.tsx
+│
 ├── package.json
 ├── vite.config.ts
 └── README.md
@@ -220,10 +236,14 @@ The project separates the interface, cube-related logic, state management and so
 
 ## Live Demo
 
-Coming soon.
+CubeX is deployed on Vercel and available to explore.
+
+** [Launch CubeX](https://cube-x-brown.vercel.app/)**
+
+Explore the interactive 3D cube, recreate a scrambled configuration, generate a solution and follow the solving process through animated playback.
 
 ---
 
 Built by [offbyone-dev](https://github.com/offbyone-dev).
 
-*Scrambled In. Solved Out...*
+*Scrambled In. Solved Out.*
