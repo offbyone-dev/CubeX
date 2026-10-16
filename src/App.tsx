@@ -8,7 +8,6 @@ import {
 import Navbar from "./components/layout/Navbar";
 import Home from "./pages/Home";
 import Workspace from "./pages/Workspace";
-import Visualizer from "./pages/Visualizer";
 import Solved from "./pages/Solved";
 import Solve from "./pages/Solve";
 
@@ -25,15 +24,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
-
-          <Route
-            path="/visualizer"
-            element={<Visualizer />}
-          />
-
           <Route
             path="/solved"
             element={<Solved />}

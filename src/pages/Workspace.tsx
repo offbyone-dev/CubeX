@@ -9,10 +9,10 @@ export default function Workspace() {
   return (
     <main className="flex min-h-screen flex-col bg-[#080A12] text-white">
       <WorkspaceHeader />
-      <div className="grid min-h-[calc(100vh-64px)] grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_260px]">
+      <div className="grid min-h-[calc(100vh-64px)] grid-cols-1 xl:grid-cols-[250px_minmax(0,1fr)_260px] xl:items-start">
         <ConfigurationPanel />
 
-        <section className="relative flex min-h-[650px] flex-col overflow-hidden bg-[#080A12]">
+        <section className="relative flex min-h-[550px] min-w-0 flex-col overflow-hidden bg-[#080A12] xl:min-h-[650px]">
           <div className="pointer-events-none absolute left-7 top-7 z-10">
             <p className="text-[9px] tracking-[0.18em] text-[#6F7892]">
               LIVE PREVIEW
@@ -29,9 +29,9 @@ export default function Workspace() {
               REAL-TIME RENDER
             </span>
           </div>
-          <div className="relative min-h-[420px] flex-1">
-            <InteractiveCube />
-          </div>
+          <div className="relative h-[420px] shrink-0 sm:h-[500px] xl:h-[540px]">
+  <InteractiveCube />
+</div>
           <div className="pointer-events-none relative z-10 mb-4 flex flex-wrap justify-center gap-2 px-3">
             {[
               "Drag · Rotate",
@@ -49,15 +49,12 @@ export default function Workspace() {
           <div className="relative z-20 w-full">
             <RotationControls />
           </div>
-
         </section>
-
         <aside className="flex min-w-0 flex-col border-l border-white/10 bg-[#0B0E16]">
           <AnalysisPanel />
           <MoveHistory />
 
         </aside>
-
       </div>
     </main>
   );

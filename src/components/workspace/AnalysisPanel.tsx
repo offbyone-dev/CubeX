@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import { useCubeStore } from "../../store/cubeStore";
 import { useSolutionStore } from "../../store/solutionStore";
 
@@ -16,6 +15,34 @@ type Check = {
   done: boolean;
 };
 
+const helpSteps = [
+  {
+    title: "Select a face",
+    description:
+      "Choose U, R, F, D, L or B from the configuration panel.",
+  },
+  {
+    title: "Paint the stickers",
+    description:
+      "Select a color and click the corresponding stickers to match your physical cube.",
+  },
+  {
+    title: "Complete all six faces",
+    description:
+      "Make sure every sticker matches your cube's actual configuration.",
+  },
+  {
+    title: "Validate your cube",
+    description:
+      "Click Validate Cube to check whether your configuration is physically possible.",
+  },
+  {
+    title: "Solve and follow",
+    description:
+      "Once validated, click Solve Cube and follow the animated 3D instructions.",
+  },
+];
+
 export default function AnalysisPanel() {
   const navigate = useNavigate();
 
@@ -27,6 +54,7 @@ export default function AnalysisPanel() {
   const setSolution = useSolutionStore(
     (state) => state.setSolution
   );
+
   const [validatedStickers, setValidatedStickers] =
     useState<typeof stickers | null>(null);
 
@@ -34,9 +62,11 @@ export default function AnalysisPanel() {
     useState<CubeValidationResult | null>(null);
 
   const [isSolving, setIsSolving] = useState(false);
+
   const [solverError, setSolverError] = useState<string | null>(
     null
   );
+  const [showHelp, setShowHelp] = useState(false);
 
   const isBusy =
     isAnimating ||
@@ -78,14 +108,11 @@ export default function AnalysisPanel() {
         codes.includes(error.code)
       );
 
-    const completeStickers =
-      !hasError("MISSING_STICKERS");
+    const completeStickers = !hasError("MISSING_STICKERS");
 
-    const correctColors =
-      !hasError("INVALID_COLOR_COUNT");
+    const correctColors = !hasError("INVALID_COLOR_COUNT");
 
-    const validCenters =
-      !hasError("INVALID_CENTER");
+    const validCenters = !hasError("INVALID_CENTER");
 
     const validEdges =
       completeStickers &&
@@ -131,6 +158,7 @@ export default function AnalysisPanel() {
     ];
   }, [currentResult]);
 
+  // Validate current cube configuration
   function handleValidate() {
     if (isBusy || isSolving) return;
 
@@ -140,7 +168,6 @@ export default function AnalysisPanel() {
     setValidationResult(result);
     setSolverError(null);
   }
-
   async function handleSolve() {
     if (isBusy || isSolving || !currentResult?.isValid) {
       return;
@@ -148,6 +175,7 @@ export default function AnalysisPanel() {
 
     setIsSolving(true);
     setSolverError(null);
+
     const initialStickers = {
       U: [...stickers.U],
       R: [...stickers.R],
@@ -159,6 +187,7 @@ export default function AnalysisPanel() {
 
     try {
       const result = await solveCube(initialStickers);
+
       const latestStickers = useCubeStore.getState().stickers;
       const latestState = useCubeStore.getState();
 
@@ -208,7 +237,6 @@ export default function AnalysisPanel() {
 
   return (
     <div className="flex flex-col border-b border-white/10 bg-[#0B0E16] px-6 py-7">
-
       <div>
         <div className="flex items-center justify-between">
           <span className="text-[9px] tracking-[0.18em] text-[#6F7892]">
@@ -224,7 +252,6 @@ export default function AnalysisPanel() {
           CUBE ANALYSIS
         </h2>
       </div>
-
       <div className="mt-7">
         {checks.map((check) => (
           <div
@@ -253,7 +280,6 @@ export default function AnalysisPanel() {
           </div>
         ))}
       </div>
-
       <div className="pt-10 text-center">
         <div
           className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full border bg-[#0D111D] ${
@@ -296,7 +322,6 @@ export default function AnalysisPanel() {
         <p className="mt-2 text-[10px] leading-[1.7] text-[#6F7892]">
           {statusDescription}
         </p>
-
         <button
           type="button"
           onClick={handleValidate}
@@ -313,7 +338,6 @@ export default function AnalysisPanel() {
               ? "Calculating..."
               : "Validate Cube →"}
         </button>
-
         {isValid && (
           <button
             type="button"
@@ -330,12 +354,70 @@ export default function AnalysisPanel() {
               : "Solve Cube →"}
           </button>
         )}
-
-        <p className="mt-4 text-[10px] text-[#6F7892]">
-          I'm Stuck
-        </p>
+        <button
+          type="button"
+          onClick={() => setShowHelp((previous) => !previous)}
+          aria-expanded={showHelp}
+          className="mt-5 text-[11px] font-medium text-[#9299AC] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#A6B7FF] hover:decoration-[#A6B7FF]"
+        >
+          {showHelp ? "Hide help" : "Need help?"}
+        </button>
       </div>
+      {showHelp && (
+        <div className="mt-6 max-h-[380px] overflow-y-auto rounded-2xl border border-[#8EA4FF]/20 bg-[#101525] p-5">
 
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-[12px] font-semibold text-white">
+              How to use CubeX
+            </h3>
+
+            <button
+              type="button"
+              onClick={() => setShowHelp(false)}
+              aria-label="Close help"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 text-[#9299AC] transition-colors hover:bg-white/5 hover:text-white"
+            >
+              ×
+            </button>
+          </div>
+
+          <p className="mt-3 text-[11px] leading-[1.8] text-[#9299AC]">
+            Follow these steps to solve your physical Rubik&apos;s Cube.
+          </p>
+
+          <ol className="mt-5 space-y-4">
+            {helpSteps.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex items-start gap-3"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#8EA4FF]/20 bg-[#8EA4FF]/10 text-[10px] font-semibold text-[#A6B7FF]">
+                  {index + 1}
+                </span>
+
+                <div>
+                  <p className="text-[11px] font-medium text-[#F5F6FF]">
+                    {step.title}
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-[1.7] text-[#9299AC]">
+                    {step.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <button
+            type="button"
+            onClick={() => setShowHelp(false)}
+            className="mt-6 w-full rounded-full border border-[#8EA4FF]/25 bg-[#8EA4FF]/10 px-4 py-3 text-[11px] font-medium text-[#B7C4FF] transition-colors hover:bg-[#8EA4FF]/20"
+          >
+            Got it
+          </button>
+
+        </div>
+      )}
       {solverError && (
         <div className="mt-5 rounded-xl border border-[#F87171]/20 bg-[#F87171]/5 p-4">
           <p className="text-[10px] font-semibold text-[#F87171]">
@@ -347,7 +429,6 @@ export default function AnalysisPanel() {
           </p>
         </div>
       )}
-
       {isInvalid && currentResult && (
         <div className="mt-7 rounded-xl border border-[#F87171]/20 bg-[#F87171]/5 p-4">
           <p className="mb-3 text-[10px] font-semibold tracking-[0.12em] text-[#F87171]">
@@ -372,6 +453,7 @@ export default function AnalysisPanel() {
           </div>
         </div>
       )}
+
     </div>
   );
 }
