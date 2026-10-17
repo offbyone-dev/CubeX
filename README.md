@@ -1,4 +1,4 @@
-# 🧊 CubeX
+#  <img src="https://slackmojis.com/emojis/708-rubiks_cube/download" width="25"/> CubeX
 
 ### Scrambled In. Solved Out.
 
